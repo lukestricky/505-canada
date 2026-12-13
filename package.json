@@ -1,0 +1,11 @@
+{
+  "name": "505-canada",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:sql": "node tests/sql/run.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

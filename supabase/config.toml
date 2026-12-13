@@ -1,0 +1,4 @@
+project_id = "505-canada"
+
+[functions.stripe-webhook]
+verify_jwt = false

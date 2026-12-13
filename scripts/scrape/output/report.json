@@ -1,0 +1,16 @@
+{
+  "paginated": 30,
+  "sitemap": 30,
+  "restStatus": 401,
+  "onlySitemap": [],
+  "onlyPag": [],
+  "eventDiffs": [
+    "2026-02-12 Canadian 505 Class 2025 ANNUAL GENERAL MEETING: title \"Canadian 505 Class Annual General Meeting\" vs \"Canadian 505 Class 2025 ANNUAL GENERAL MEETING\"",
+    "2026-02-28 Fleet 4 xcountry ski day & Potluck: title \"Fleet 4 Cross-Country Ski Day & Potluck\" vs \"Fleet 4 xcountry ski day & Potluck\"",
+    "2026-05-23 505 Calibration Day Saturday: title \"505 Calibration Day\" vs \"505 Calibration Day Saturday\"",
+    "2026-07-02 2026 505 pre-worlds and World Championship: title \"2026 505 Pre-Worlds & World Championship\" vs \"2026 505 pre-worlds and World Championship\"",
+    "2026-07-11 Kitsilano Invitational: venue \"Kitsilano YC, Vancouver, British Columbia\" vs \"Kitsilano YC, Kitsilano/Vancouver, British Columbia\"",
+    "2026-09-19 Dale Jepson One Design Regatta: tentative false vs true",
+    "2026-10-10 Pre-NAs: title \"Pre-North Americans\" vs \"Pre-NAs\""
+  ]
+}
