@@ -1,6 +1,11 @@
 // In-memory stand-in for js/api.js, swapped in by tests/preview.html via an import map.
 // Role: ?as=anon|user|member|admin in the page URL, else localStorage 'mock-role', else anon.
 import { ROOT } from '../js/lib/dom.js';
+import { SCHEDULE_CSV_URL } from '../js/config.js';
+import { parseScheduleCsv } from '../js/lib/schedule.js';
+
+// ?real loads the posts scraped from 505.ca and the live schedule sheet instead of the sample posts and events.
+const REAL = new URLSearchParams(location.search).has('real');
 
 export const isConfigured = true;
 export const SEASON = new Date().getFullYear();
@@ -45,6 +50,7 @@ const posts = [
   { id: 1, slug: 'light-air-heavy-smiles-ab12c', title: 'Light Air, Heavy Smiles at the Great Lakes Open', excerpt: 'Fourteen boats, three races on a fickle Saturday, and a thrilling final beat on Sunday.', body_md: `Fourteen boats lined up on Saturday under a hazy sky.\n\n## Day one\nEarly races rewarded **patience**. The left side paid off in race one.\n\n![Fleet at the start](${pic('start', '#0B1B2B', '#14C4C9')})\n\n## Thanks\n- Host club volunteers\n- The race committee\n\n<script>window.__xss=1</script><a href="javascript:window.__xss=1" onclick="window.__xss=1">bad link</a>`, cover_path: 'assets/hero-505ca.png', author_name: 'Alex Marlowe', published_at: new Date(Date.now() - 2 * 864e5).toISOString(), source_url: null },
   ...['Pacific Coast Champs: Big Breeze', 'Atlantic Fleet Spring Clinic', 'Quebec Season Recap', 'Rule Change Summary', 'Crew Wanted: Finding a Partner', 'Measurement Day Notes', 'Winter Dryland Sessions'].map((t, i) => ({ id: i + 2, slug: 'post-' + (i + 2), title: t, excerpt: 'A short summary of this post for the news list.', body_md: 'Body text.', cover_path: i % 2 ? '' : pic(t.slice(0, 12), '#122A40', '#0A7F86'), author_name: 'Class Committee', published_at: new Date(Date.now() - (i + 5) * 864e5).toISOString(), source_url: null }))
 ];
+if (REAL) posts.splice(0, posts.length, ...(await (await fetch(ROOT + 'scripts/scrape/output/posts.json')).json()).map((p, i) => ({ id: i + 1, author_id: null, ...p })));
 let boats = [
   { id: 1, sail_number: '9412', name: 'Blue Heron', builder: 'Rondar', year_built: 2012, hull_colour: 'White', notes: 'Two suits of sails.', created_by: 'u1' },
   { id: 2, sail_number: '9188', name: null, builder: 'Ovington', year_built: 2004, hull_colour: 'Yellow', notes: null, created_by: 'u2' },
@@ -91,7 +97,7 @@ export async function getProfile(id) { await delay(); const p = prof(id); return
 export async function updateProfile(id, v) { Object.assign(prof(id), { full_name: v.full_name, home_fleet_id: v.home_fleet_id ? +v.home_fleet_id : null, birth_date: v.birth_date || null }); }
 
 /* events */
-export async function listEvents() { await delay(); return [...events].sort((a, b) => (a.starts_on || '9').localeCompare(b.starts_on || '9')).map(e => ({ ...e, fleet: fleets.find(f => f.id === e.fleet_id) || null })); }
+export async function listEvents() { if (REAL) return parseScheduleCsv(await (await fetch(SCHEDULE_CSV_URL, { cache: 'no-cache' })).text()); await delay(); return [...events].sort((a, b) => (a.starts_on || '9').localeCompare(b.starts_on || '9')).map(e => ({ ...e, fleet: fleets.find(f => f.id === e.fleet_id) || null })); }
 
 /* posts */
 const cover = p => ({ ...p, cover_url: publicUrl('', p.cover_path) });

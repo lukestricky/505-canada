@@ -25,7 +25,7 @@ The 5O5 is still beautiful and sailing it is still pure joy. Tom, great sailor t
 
 Congrats to the victors, Pierre and Paul, with an unblemished streak of bullets, hard earned. Looking forward to the next one.
 
-Results are here: https://docs.google.com/spreadsheets/d/1HedXTHpBBezK6ODSZZ78Teo6WM5QA4BzqLpxU6zuY\_Y/edit?usp=drive\_link and on http://www.kitsilanoyachtclub.com$md$, null, null, $q$Evan Jennings$q$, '2025-07-16T00:47:00.000Z', $q$https://505.ca/kitsilano-invitational-regatta-2025/$q$)
+Results are here: https://docs.google.com/spreadsheets/d/1HedXTHpBBezK6ODSZZ78Teo6WM5QA4BzqLpxU6zuY_Y/edit?usp=drive_link and on http://www.kitsilanoyachtclub.com$md$, null, null, $q$Evan Jennings$q$, '2025-07-16T00:47:00.000Z', $q$https://505.ca/kitsilano-invitational-regatta-2025/$q$)
   on conflict (slug) do nothing;
 
 insert into posts (slug, title, excerpt, body_md, cover_path, author_id, author_name, published_at, source_url) values
@@ -147,7 +147,7 @@ Other links to the weekend:
 
 [https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipN9iwKqd-BxAih28XUA9uFSr2ggrCFrzLV7C1k?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB](https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipN9iwKqd-BxAih28XUA9uFSr2ggrCFrzLV7C1k?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB)
 
-[https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipMhZg1MI8Cb\_VZ807WFSaONjG9Ncei-BD4A9hg?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB](https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipMhZg1MI8Cb_VZ807WFSaONjG9Ncei-BD4A9hg?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB)$md$, $q$content/legacy/fall-training-toronto-ontario-weekend-summary/IMG_4152-scaled.jpeg$q$, null, $q$Content Elf$q$, '2024-10-01T16:15:00.000Z', $q$https://505.ca/fall-training-toronto-ontario-weekend-summary/$q$)
+[https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipMhZg1MI8Cb_VZ807WFSaONjG9Ncei-BD4A9hg?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB](https://photos.google.com/share/AF1QipPY1ngLWoyc1SW6cU8UwTdf0MXmM5TbIZT2uPYUfoMr51VjDvNbTo6JYFVEWEx0xA/photo/AF1QipMhZg1MI8Cb_VZ807WFSaONjG9Ncei-BD4A9hg?key=VGpTM0psSEdIRU5BOGhYOUt6VWt0RGl5Y0tUSlhB)$md$, $q$content/legacy/fall-training-toronto-ontario-weekend-summary/IMG_4152-scaled.jpeg$q$, null, $q$Content Elf$q$, '2024-10-01T16:15:00.000Z', $q$https://505.ca/fall-training-toronto-ontario-weekend-summary/$q$)
   on conflict (slug) do nothing;
 
 insert into posts (slug, title, excerpt, body_md, cover_path, author_id, author_name, published_at, source_url) values
@@ -171,7 +171,7 @@ Sail flat, Sail Fast……Send it.
 
 ![](content/legacy/2024-canadian-505-championships-regatta-report/img_1234.jpg)
 
-For results: [https://nsc.ca/nsc\_racing/fanfare/results/fanfare-2024-results.htm](https://nsc.ca/nsc_racing/fanfare/results/fanfare-2024-results.htm)$md$, $q$content/legacy/2024-canadian-505-championships-regatta-report/img_1234.jpg$q$, null, $q$Content Elf$q$, '2024-09-09T18:41:00.000Z', $q$https://505.ca/2024-canadian-505-championships-regatta-report/$q$)
+For results: [https://nsc.ca/nsc_racing/fanfare/results/fanfare-2024-results.htm](https://nsc.ca/nsc_racing/fanfare/results/fanfare-2024-results.htm)$md$, $q$content/legacy/2024-canadian-505-championships-regatta-report/img_1234.jpg$q$, null, $q$Content Elf$q$, '2024-09-09T18:41:00.000Z', $q$https://505.ca/2024-canadian-505-championships-regatta-report/$q$)
   on conflict (slug) do nothing;
 
 insert into posts (slug, title, excerpt, body_md, cover_path, author_id, author_name, published_at, source_url) values
@@ -226,7 +226,7 @@ Lake Sunapee Yacht Club found housing for all asked for it, and the contestants 
 
 Results:
 
-[https://yachtscoring.com/event\_results\_cumulative.cfm?eID=16853](https://yachtscoring.com/event_results_cumulative.cfm?eID=16853)
+[https://yachtscoring.com/event_results_cumulative.cfm?eID=16853](https://yachtscoring.com/event_results_cumulative.cfm?eID=16853)
 
 ![](content/legacy/lake-sunapee-yacht-club-invitational/IMG_20240825_125302942_HDR-scaled.jpg)
 
@@ -503,7 +503,7 @@ An underlying and extremely positive story for the weekend was how Luke Strictla
 
 A second happy story was the arrival of Will and Bill Platt with their vintage Lindsay.  Last year they hit a rock and tore off the transom.  This year they were all repaired and got around the course fine with big smiles!
 
-https://yachtscoring.com/event\_results\_cumulative.cfm?eID=16615
+https://yachtscoring.com/event_results_cumulative.cfm?eID=16615
 
 We’ll post some pictures if we can find some.$md$, null, null, $q$Content Elf$q$, '2024-07-17T02:28:00.000Z', $q$https://505.ca/40th-anniversary-newport-regatta-report/$q$)
   on conflict (slug) do nothing;
