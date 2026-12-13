@@ -9,7 +9,7 @@ export default async function admin(root, ctx) {
   const [members, tiers] = await Promise.all([api.listAllMembers(), api.listTiers()]);
   mount(root, html`${pageHero('Admin', 'Administration')}
   <div class="wrap block stack">
-    <div class="admin"><span>Edit events directly on the schedule page.</span><a class="btn sm dark" href="#schedule">Edit schedule</a></div>
+    <div class="admin"><span>The schedule is edited in a Google Sheet.</span><a class="btn sm dark" href="#schedule">View schedule</a></div>
     <form class="card pad" id="pay"><h3>Record a manual payment</h3><p class="meta mt2">For cash or e-transfer payments. Sets the member paid until Dec 31 of the season.</p>
       <div class="fgrid mt2">
         <div class="field"><label for="m-user">Person</label><select id="m-user" name="userId" required><option value="">Select a person</option>${members.map(m => html`<option value="${m.id}">${m.full_name || m.id}</option>`)}</select></div>

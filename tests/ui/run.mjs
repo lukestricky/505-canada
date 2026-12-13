@@ -104,20 +104,12 @@ console.log(`sweep: ${ROLES.length} roles x ${ROUTES.length} routes done`);
   // contact visible, mailto
   await go(page, 'anon', 'listing/1');
   ok(await page.$('a[href^="mailto:"]') && await page.$('a[href^="tel:"]'), 'listing contact links');
-  // admin: add and delete event via dialogs
   await go(page, 'admin', 'schedule');
-  await page.click('#add'); await page.waitForSelector('#e-title');
-  await page.type('#e-title', 'Test Regatta'); await page.$eval('#e-start', (e) => { e.value = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10); });
-  await page.click('.dlg button[type=submit]');
-  await page.waitForFunction(() => document.body.textContent.includes('Test Regatta'));
-  const delBtn = await page.evaluateHandle(() => [...document.querySelectorAll('.ev')].find(e => e.textContent.includes('Test Regatta')).querySelector('[data-del]'));
-  await delBtn.click();
-  await page.waitForSelector('.dlg [data-ok]'); await page.click('.dlg [data-ok]');
-  await page.waitForFunction(() => !document.body.textContent.includes('Test Regatta'));
   ok(await page.$('#past'), 'show past button');
   // anon cannot see admin controls
+  ok(!(await page.$('.admin a[href*="google"]')), 'no edit button while SCHEDULE_EDIT_URL is empty');
   await go(page, 'anon', 'schedule');
-  ok(!(await page.$('#add')), 'anon sees no add button');
+  ok(!(await page.$('.admin')), 'anon sees no admin bar');
   // fleet members gating
   await go(page, 'user', 'fleet/ontario');
   ok((await page.$eval('#main', e => e.textContent)).includes('visible to paid-up members'), 'fleet member gating (user)');
@@ -150,6 +142,12 @@ console.log(`sweep: ${ROLES.length} roles x ${ROUTES.length} routes done`);
 {
   const { page, errs } = await newPage();
   await page.goto(`${base}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#main .next');
+  ok(await page.$('#main .card.next h3'), 'home next-event card renders without Supabase');
+  await page.evaluate(() => { location.hash = 'schedule'; });
+  await page.waitForSelector('#main .tl .ev');
+  ok(!(await page.$('#main .notice')), 'schedule shows no not-connected notice');
+  await page.evaluate(() => { location.hash = 'news'; });
   await page.waitForSelector('#main .notice');
   ok((await page.$eval('#main', e => e.textContent)).includes('Site not connected to Supabase yet'), 'not-connected notice');
   await page.evaluate(() => { location.hash = 'resources/tuning'; });

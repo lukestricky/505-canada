@@ -127,23 +127,6 @@ create table public.posts (
 );
 create index posts_published_idx on public.posts (published_at desc);
 
-create table public.events (
-  id bigint generated always as identity primary key,
-  title text not null,
-  starts_on date,
-  ends_on date,
-  date_label text,
-  venue text,
-  area text,
-  region text not null default 'ca' check (region in ('ca', 'na', 'world')),
-  fleet_id bigint references public.fleets (id) on delete set null,
-  tentative boolean not null default false,
-  note text,
-  url text
-);
-create index events_starts_idx on public.events (starts_on);
-create index events_fleet_idx on public.events (fleet_id);
-
 -- ------------------------------------------------------ helper functions
 
 create function public.is_admin()
@@ -324,19 +307,14 @@ alter table public.certificates enable row level security;
 alter table public.boat_photos enable row level security;
 alter table public.classifieds enable row level security;
 alter table public.posts enable row level security;
-alter table public.events enable row level security;
 
--- fleets, membership_tiers, events: public read, admin write
+-- fleets, membership_tiers: public read, admin write
 create policy fleets_read on public.fleets for select using (true);
 create policy fleets_admin on public.fleets for all
   using (public.is_admin()) with check (public.is_admin());
 
 create policy tiers_read on public.membership_tiers for select using (true);
 create policy tiers_admin on public.membership_tiers for all
-  using (public.is_admin()) with check (public.is_admin());
-
-create policy events_read on public.events for select using (true);
-create policy events_admin on public.events for all
   using (public.is_admin()) with check (public.is_admin());
 
 -- profiles
@@ -420,7 +398,7 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select on
   public.fleets, public.profiles, public.membership_tiers, public.boats,
   public.boat_owners, public.certificates, public.boat_photos,
-  public.classifieds, public.posts, public.events
+  public.classifieds, public.posts
 to anon, authenticated;
 
 grant select on public.profile_private, public.memberships to authenticated;

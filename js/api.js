@@ -1,6 +1,7 @@
 // The only module that talks to Supabase. Pages import named functions from here.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SEASON } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SEASON, SCHEDULE_CSV_URL } from './config.js';
+import { parseScheduleCsv } from './lib/schedule.js';
 import { resizeImage } from './lib/image.js';
 import { ROOT } from './lib/dom.js';
 
@@ -46,13 +47,12 @@ export async function updateProfile(userId, { full_name, home_fleet_id, birth_da
   ok(await sb.from('profile_private').upsert({ id: userId, birth_date: birth_date || null, ...(phone !== undefined ? { phone } : {}) }));
 }
 
-/* ---------- events ---------- */
-export async function listEvents() { return ok(await sb.from('events').select('*, fleet:fleets(name,slug)').order('starts_on', { ascending: true })); }
-export async function upsertEvent(ev) {
-  const row = { title: ev.title, starts_on: ev.starts_on || null, ends_on: ev.ends_on || null, date_label: ev.date_label || null, venue: ev.venue || null, area: ev.area || null, region: ev.region, fleet_id: ev.fleet_id || null, tentative: !!ev.tentative, note: ev.note || null, url: ev.url || null };
-  return ev.id ? ok(await sb.from('events').update(row).eq('id', ev.id).select().single()) : ok(await sb.from('events').insert(row).select().single());
+/* ---------- events (read live from the published Google Sheet) ---------- */
+export async function listEvents() {
+  const res = await fetch(SCHEDULE_CSV_URL, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Schedule sheet returned HTTP ${res.status}.`);
+  return parseScheduleCsv(await res.text());
 }
-export async function deleteEvent(id) { ok(await sb.from('events').delete().eq('id', id)); }
 
 /* ---------- posts ---------- */
 const withCover = p => ({ ...p, cover_url: publicUrl('post-images', p.cover_path) });

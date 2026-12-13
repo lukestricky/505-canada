@@ -8,19 +8,23 @@ Website for the Canadian International 505 Association: regatta schedule, news, 
 
 Design and data model: [docs/DESIGN.md](docs/DESIGN.md).
 
+## Schedule
+
+The schedule is read live from a published Google Sheet (`SCHEDULE_CSV_URL` in `js/config.js`), not the database. Edits show up on the site within about 5 minutes. Region and tentative status are inferred from text because CSV drops cell colours, so put "tentative" in the Comment column. Set `SCHEDULE_EDIT_URL` to show admins an "Edit in Google Sheets" button.
+
 ## Who can do what
 | | Public | Signed in (free) | Paid member | Admin |
 |---|---|---|---|---|
 | Read schedule, news, registry, certificates, classifieds | ✓ | ✓ | ✓ | ✓ |
 | Claim boats, upload certificates and photos, post classifieds | | ✓ | ✓ | ✓ |
 | Write news posts, see fleet member lists | | | ✓ | ✓ |
-| Edit schedule, record manual payments, moderate | | | | ✓ |
+| Record manual payments, moderate | | | | ✓ |
 
 ## Setup
 
 ### 1. Supabase
 1. Create a project at supabase.com (free plan).
-2. Apply the schema and seed data (fleets, membership tiers, and the schedule and posts migrated from the old 505.ca):
+2. Apply the schema and seed data (fleets, membership tiers, and the posts migrated from the old 505.ca):
    ```sh
    supabase login
    supabase link --project-ref <project-ref>
@@ -66,4 +70,4 @@ cd tests/ui && npm install && npm test   # every route × role in headless Chrom
 The preview's mock role is set with `?as=anon|user|member|admin`.
 
 ## Content migrated from the old site
-`scripts/scrape/` scraped all 30 posts and the 2026 schedule from 505.ca. Images and PDFs are in `content/legacy/`, and the data is in the scraped section of `supabase/seed.sql`. Resource pages are Markdown files in `content/resources/`.
+`scripts/scrape/` scraped all 30 posts from 505.ca. Images and PDFs are in `content/legacy/`, and the data is in the scraped section of `supabase/seed.sql`. Resource pages are Markdown files in `content/resources/`.

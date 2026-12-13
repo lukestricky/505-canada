@@ -15,7 +15,7 @@ assets/                    logo, hero photo
 content/legacy/            images downloaded from the old 505.ca posts
 content/resources/*.md     static resource pages (tuning, improve, tools, suppliers, rules)
 supabase/migrations/       SQL (schema, RLS, storage, triggers)
-supabase/seed.sql          fleets, tiers, scraped events + posts
+supabase/seed.sql          fleets, tiers, scraped posts
 supabase/functions/stripe-webhook/index.ts
 tests/                     preview.html (import-map swaps js/api.js for tests/mock-api.js), SQL tests
 scripts/scrape/            505.ca scraper (node)
@@ -27,7 +27,7 @@ CDN libs (ESM via jsdelivr, pinned): @supabase/supabase-js@2.45.4, marked@12.0.2
 - **Public (no account):** read schedule, news, classifieds (active), fleets, boat registry, boat photos, certificates; search by sail number.
 - **Signed in (any account, no dues):** claim boats, upload certificates and photos for boats they own, create/edit own classifieds.
 - **Member (paid for current season):** everything above + write news posts + see fleet member lists.
-- **Admin (`profiles.is_admin`):** edit schedule, edit/delete any content, record manual (cash/e-transfer) payments, view all members.
+- **Admin (`profiles.is_admin`):** edit the schedule (in the Google Sheet), edit/delete any content, record manual (cash/e-transfer) payments, view all members.
 
 Helper SQL functions (security definer, stable): `is_admin()`, `is_member(uid default auth.uid())`, `owns_boat(boat_id bigint)`.
 
@@ -45,7 +45,8 @@ Helper SQL functions (security definer, stable): `is_admin()`, `is_member(uid de
 | boat_photos | id bigint identity, boat_id → boats cascade, classified_id → classifieds null on delete set null, file_path (bucket `boat-photos`), caption, uploaded_by, created_at | all | insert: boat owner; delete: uploader or admin |
 | classifieds | id bigint identity, boat_id → boats (required), seller_id → profiles, title, price_cents int, location, description, contact_email, contact_phone, status text check in ('active','sold','withdrawn') default 'active', created_at, updated_at | all where status='active' OR seller OR admin | insert: boat owner (seller_id = auth.uid()); update/delete: seller or admin |
 | posts | id bigint identity, slug text unique, title, excerpt, body_md, cover_path text null (bucket `post-images` key, or site-relative path for legacy), author_id → profiles null, author_name text, published_at timestamptz, source_url text null, created_at | all | insert: member or admin (author_id = auth.uid()); update/delete: author or admin |
-| events | id bigint identity, title, starts_on date, ends_on date null, date_label text null (e.g. "December"), venue, area, region text check in ('ca','na','world'), fleet_id → fleets null, tentative bool default false, note, url | all | admin |
+
+The regatta schedule is not in the database. The site fetches the published Google Sheet CSV (`SCHEDULE_CSV_URL` in `js/config.js`) on each visit and parses it in `js/lib/schedule.js`. CSV export drops cell colours, so region is inferred from area and title text, and tentative from words like "tentative", "not confirmed" or "TBC" in the Comment column. Admins edit the sheet itself (`SCHEDULE_EDIT_URL`).
 
 View `fleet_members(fleet_id)` → set-returning security-definer function returning (full_name, boats text[], is_member bool) only if `is_member() or is_admin()`, else empty.
 

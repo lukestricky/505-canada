@@ -112,7 +112,7 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
 
 // --- anon
 {
-  for (const t of ["boats", "certificates", "boat_photos", "events", "posts", "fleets", "membership_tiers"]) {
+  for (const t of ["boats", "certificates", "boat_photos", "posts", "fleets", "membership_tiers"]) {
     const r = await as("anon", null, `select count(*)::int n from ${t}`);
     check(`anon can select ${t}`, !r.error, r.error);
   }
@@ -120,7 +120,6 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
     ["boats", `insert into boats (sail_number) values ('ANON1')`],
     ["certificates", `insert into certificates (boat_id, file_path) values (${boatId},'a')`],
     ["boat_photos", `insert into boat_photos (boat_id, file_path) values (${boatId},'a')`],
-    ["events", `insert into events (title) values ('x')`],
     ["posts", `insert into posts (slug, title) values ('s','t')`],
     ["boat_owners", `insert into boat_owners (boat_id, user_id) values (${boatId}, '${C}')`],
   ];
@@ -183,10 +182,6 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
   await su(`update profiles set is_admin=true where id=$1`, [C]);
   const ad = await as("authenticated", C, `select * from fleet_members($1)`, [f]);
   check("fleet_members returns rows for admin", ad.rows?.length === 2, JSON.stringify(ad));
-  const adm = await as("authenticated", C, `insert into events (title, starts_on) values ('Nationals','2027-08-01') returning id`);
-  check("admin can insert events", !adm.error, adm.error);
-  const ne = await as("authenticated", B, `insert into events (title) values ('x')`);
-  check("non-admin cannot insert events", !!ne.error);
   const promote = await as("authenticated", C, `update profiles set is_admin=true where id=$1 returning is_admin`, [B]);
   check("admin can promote another user", promote.rows?.[0]?.is_admin === true, JSON.stringify(promote));
   await su(`update profiles set is_admin=false where id=$1`, [B]);

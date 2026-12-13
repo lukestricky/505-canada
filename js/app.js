@@ -62,7 +62,7 @@ async function route() {
   activeNav = nav; markNav();
   $('#menu').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   window.scrollTo(0, 0);
-  if (!api.isConfigured && name !== 'resources') {
+  if (!api.isConfigured && !['resources', 'schedule', 'home'].includes(name)) {
     document.title = '505 Canada';
     return mount(main, html`<div class="wrap block"><div class="notice" role="alert"><h2>Site not connected to Supabase yet</h2><p>The site owner needs to paste the Supabase project URL and anon key into <code>js/config.js</code>. Resources pages still work.</p></div><p class="mt"><a class="btn dark" href="#resources">Browse resources</a></p></div>`);
   }

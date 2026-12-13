@@ -2,6 +2,6 @@
   "name": "505-canada-ui-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node run.mjs" },
+  "scripts": { "test": "node schedule-parse.mjs && node run.mjs" },
   "devDependencies": { "puppeteer-core": "^23.11.1" }
 }

@@ -5,7 +5,7 @@ import { newsCard, classCard, REGIONS } from '../lib/cards.js';
 export const title = 'Home';
 
 export default async function (root, ctx) {
-  const [events, posts, cls] = await Promise.all([api.listEvents(), api.listPosts({ page: 1, pageSize: 3 }), api.listClassifieds({ limit: 3 })]);
+  const [events, posts, cls] = await Promise.all([api.listEvents().catch(() => []), api.isConfigured ? api.listPosts({ page: 1, pageSize: 3 }) : { items: [] }, api.isConfigured ? api.listClassifieds({ limit: 3 }) : []]);
   const t = today();
   const next = events.find(e => e.starts_on && (e.ends_on || e.starts_on) >= t);
   const nd = next && parseDate(next.starts_on);

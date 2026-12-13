@@ -92,8 +92,6 @@ export async function updateProfile(id, v) { Object.assign(prof(id), { full_name
 
 /* events */
 export async function listEvents() { await delay(); return [...events].sort((a, b) => (a.starts_on || '9').localeCompare(b.starts_on || '9')).map(e => ({ ...e, fleet: fleets.find(f => f.id === e.fleet_id) || null })); }
-export async function upsertEvent(ev) { if (ev.id) { events = events.map(e => e.id === ev.id ? { ...e, ...ev } : e); return ev; } const n = { ...ev, id: nid++ }; events.push(n); return n; }
-export async function deleteEvent(id) { events = events.filter(e => e.id !== id); }
 
 /* posts */
 const cover = p => ({ ...p, cover_url: publicUrl('', p.cover_path) });
