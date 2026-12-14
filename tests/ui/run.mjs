@@ -116,6 +116,15 @@ console.log(`sweep: ${ROLES.length} roles x ${ROUTES.length} routes done`);
   await page.waitForFunction(() => document.querySelectorAll('[data-to="off"]').length >= 2);
   await go(page, 'member', 'admin');
   ok(!(await page.$('[data-admin]')) && (await page.$eval('#main', e => e.textContent)).includes('for association admins'), 'member does not reach admin toggle');
+  // admin deletes a boat
+  await go(page, 'user', 'boat/9412');
+  ok(!(await page.$('#delboat')), 'non-admin sees no Delete boat button');
+  await go(page, 'admin', 'boat/9188');
+  await page.click('#delboat');
+  await page.waitForSelector('.dlg');
+  await page.click('.dlg [data-ok]');
+  await page.waitForFunction(() => location.hash === '#registry' && document.querySelector('.sail-list'));
+  ok(!(await page.$eval('#main', e => e.textContent)).includes('#9188'), 'deleted boat is gone from the registry');
   // anon cannot see admin controls
   ok(!(await page.$('.admin a[href*="google"]')), 'no edit button while SCHEDULE_EDIT_URL is empty');
   await go(page, 'anon', 'schedule');

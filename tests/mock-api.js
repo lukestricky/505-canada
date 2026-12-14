@@ -126,6 +126,7 @@ export async function claimOrCreateBoat(sail, details = {}) { const e = boats.fi
 export async function uploadBoatPhoto(boatId, file, { caption, classifiedId } = {}) { const p = { id: nid++, boat_id: boatId, classified_id: classifiedId || null, file_path: pic('new', '#14C4C9', '#0B1B2B'), caption: caption || null, uploaded_by: needUser(), created_at: day(0) }; photos.unshift(p); return p; }
 export async function deleteBoatPhoto(p) { photos = photos.filter(x => x.id !== p.id); }
 export async function uploadCertificate(boatId, file, { issuedOn, measurer } = {}) { if (file.size > 10 * 1024 * 1024) throw new Error('Certificate must be 10 MB or smaller.'); const c = { id: nid++, boat_id: boatId, file_path: 'assets/hero-505ca.png', issued_on: issuedOn || null, measurer: measurer || null, uploaded_by: needUser(), created_at: day(0) }; certs.push(c); return c; }
+export async function deleteBoat(b) { if (role() !== 'admin') throw new Error('Only admins can delete boats.'); boats = boats.filter(x => x.id !== b.id); owners = owners.filter(o => o.boat_id !== b.id); photos = photos.filter(p => p.boat_id !== b.id); certs = certs.filter(c => c.boat_id !== b.id); classifieds = classifieds.filter(c => c.boat_id !== b.id); }
 export async function deleteCertificate(c) { certs = certs.filter(x => x.id !== c.id); }
 
 /* classifieds */

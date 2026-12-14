@@ -137,6 +137,12 @@ export async function uploadCertificate(boatId, file, { issuedOn, measurer } = {
   ok(await sb.storage.from('certificates').upload(path, file, { contentType: file.type }));
   return ok(await sb.from('certificates').insert({ boat_id: boatId, file_path: path, issued_on: issuedOn || null, measurer: measurer || null, uploaded_by: await uid() }).select().single());
 }
+// Admin only. Owners, certificates, photos and listings cascade in the database; their files are removed here.
+export async function deleteBoat(boat) {
+  const files = (b, list) => list.length ? sb.storage.from(b).remove(list.map(x => x.file_path)) : null;
+  await Promise.all([files('boat-photos', boat.photos), files('certificates', boat.certificates)]);
+  if (!ok(await sb.from('boats').delete().eq('id', boat.id).select('id')).length) throw new Error('Only admins can delete boats.');
+}
 export async function deleteCertificate(cert) {
   await sb.storage.from('certificates').remove([cert.file_path]);
   ok(await sb.from('certificates').delete().eq('id', cert.id));

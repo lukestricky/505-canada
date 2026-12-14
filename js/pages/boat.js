@@ -46,7 +46,7 @@ export default async function boatPage(root, ctx, sailParam) {
         <div class="card pad"><h3>Details</h3>
           <dl class="kv mt2"><dt>Sail #</dt><dd>${boat.sail_number}</dd>${boat.name ? html`<dt>Name</dt><dd>${boat.name}</dd>` : ''}${boat.builder ? html`<dt>Builder</dt><dd>${boat.builder}</dd>` : ''}${boat.year_built ? html`<dt>Year</dt><dd>${boat.year_built}</dd>` : ''}${boat.hull_colour ? html`<dt>Hull</dt><dd>${boat.hull_colour}</dd>` : ''}</dl>
           ${boat.notes ? html`<p class="mt2" style="white-space:pre-line">${boat.notes}</p>` : ''}
-          ${canEdit ? html`<p class="mt2"><button class="btn line sm" id="edit" type="button">Edit details</button></p>` : ''}</div>
+          ${canEdit || admin ? html`<p class="mt2">${canEdit ? html`<button class="btn line sm" id="edit" type="button">Edit details</button>` : ''} ${admin ? html`<button class="btn sm danger" id="delboat" type="button">Delete boat</button>` : ''}</p>` : ''}</div>
         <div class="card pad"><h3>${boat.owners.length === 1 ? 'Owner' : 'Owners'}</h3>
           ${boat.owners.length ? html`<ul class="res-list mt2">${boat.owners.map(o => html`<li><b>${o.full_name || 'Member'}</b>${o.fleet ? html` &middot; <a class="lnk" href="#fleet/${encodeURIComponent(o.fleet.slug)}">${o.fleet.name}</a>` : ''}</li>`)}</ul>` : html`<p class="meta mt2">Nobody has claimed this boat yet.</p>`}
           ${user ? html`<p class="mt2">${owned ? html`<button class="btn line sm" id="unclaim" type="button">Remove me</button>` : html`<button class="btn dark sm" id="claim" type="button">I own this boat</button>`}</p>` : html`<p class="meta mt2"><a class="lnk" href="#login">Sign in</a> to claim this boat.</p>`}</div>
@@ -59,6 +59,10 @@ export default async function boatPage(root, ctx, sailParam) {
   $('#claim', root)?.addEventListener('click', run(e => busy(e.target, () => api.claimBoat(boat.id)), 'Boat claimed'));
   $('#unclaim', root)?.addEventListener('click', async e => {
     if (await ctx.confirm('Remove yourself', `Remove yourself as an owner of #${boat.sail_number}?`, 'Remove', true)) run(() => api.unclaimBoat(boat.id), 'Removed')(e);
+  });
+  $('#delboat', root)?.addEventListener('click', async e => {
+    if (!await ctx.confirm('Delete boat', `Delete #${boat.sail_number} from the registry? Its owners, photos, certificates and any listing are removed too. This cannot be undone.`, 'Delete boat', true)) return;
+    try { await busy(e.target, () => api.deleteBoat(boat)); ctx.toast('Boat deleted'); location.hash = '#registry'; } catch (x) { ctx.toast(x.message, 'err'); }
   });
   $$('[data-delphoto]', root).forEach(b => b.addEventListener('click', async e => {
     if (await ctx.confirm('Delete photo', 'Delete this photo from the registry?', 'Delete', true)) run(() => api.deleteBoatPhoto(boat.photos.find(p => p.id == b.dataset.delphoto)), 'Photo deleted')(e);
