@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,7 +32,9 @@ await db.exec(`
   grant select, insert, delete on storage.objects to authenticated;
   grant select on storage.buckets to anon, authenticated;
 `);
-await db.exec(readFileSync(join(root, "supabase/migrations/20261213000000_init.sql"), "utf8"));
+const migrations = readdirSync(join(root, "supabase/migrations")).filter(f => f.endsWith(".sql")).sort()
+  .map(f => readFileSync(join(root, "supabase/migrations", f), "utf8"));
+for (const m of migrations) await db.exec(m);
 await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
 
 const seedSql = readFileSync(join(root, "supabase/seed.sql"), "utf8");
@@ -254,7 +256,18 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
 
   const f = await su(`select count(*)::int n from fleets`);
   const t = await su(`select count(*)::int n from membership_tiers`);
-  check("seed loaded fleets and tiers", f[0].n === 5 && t[0].n === 4);
+  check("seed loaded fleets and tiers", f[0].n === 6 && t[0].n === 4);
+  const names = (await su(`select name from fleets order by slug`)).map(r => r.name).join("|");
+  check("fleets match 505.ca", names === "Alberta|Etobicoke|Kingston|Ottawa (Fleet 4)|Toronto (Fleet 14)|Vancouver (Fleet 1)", names);
+
+  // Upgrading a database that still has the old fleets moves Pacific members to Vancouver.
+  await su(`insert into fleets (slug, name) values ('pacific', 'Pacific'), ('quebec', 'Québec')`);
+  const pid = (await su(`select id from profiles limit 1`))[0].id;
+  await su(`update profiles set home_fleet_id = (select id from fleets where slug = 'pacific') where id = $1`, [pid]);
+  await db.exec(migrations.at(-1));
+  const after = (await su(`select f.slug from profiles p join fleets f on f.id = p.home_fleet_id where p.id = $1`, [pid]))[0]?.slug;
+  const left = (await su(`select count(*)::int n from fleets where slug in ('pacific', 'quebec')`))[0].n;
+  check("fleet migration moves Pacific members to Vancouver and drops old fleets", after === "vancouver" && left === 0, `${after} ${left}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
