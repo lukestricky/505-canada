@@ -73,6 +73,7 @@ export async function createPost({ title, body, coverFile, authorName }) {
 
 /* ---------- boats ---------- */
 const BOAT_COLS = 'id,sail_number,name,builder,year_built,hull_colour,notes';
+export async function listBoats() { return ok(await sb.from('boats').select(BOAT_COLS).order('sail_number')); }
 export async function searchBoats(prefix) {
   const p = normSail(prefix);
   if (!p) return [];

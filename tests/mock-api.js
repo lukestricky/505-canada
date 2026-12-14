@@ -106,6 +106,7 @@ export async function getPost(slug) { await delay(); const p = posts.find(x => x
 export async function createPost({ title, body, authorName }) { const u = needUser(); const p = { id: nid++, slug: `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-x${nid}`, title, excerpt: body.slice(0, 120), body_md: body, cover_path: '', author_name: authorName, author_id: u, published_at: new Date().toISOString() }; posts.unshift(p); return p; }
 
 /* boats */
+export async function listBoats() { await delay(); return [...boats].sort((a, b) => a.sail_number.localeCompare(b.sail_number)); }
 export async function searchBoats(prefix) { await delay(); const p = normSail(prefix); return p ? boats.filter(b => b.sail_number.startsWith(p)) : []; }
 export async function recentPhotos(limit = 8) { await delay(); return [...photos].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit).map(p => ({ ...p, sail_number: boatBy(p.boat_id).sail_number, url: purl(p) })); }
 export async function getBoat(sail) {
