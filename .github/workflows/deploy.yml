@@ -1,0 +1,213 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://lukestricky.github.io/505-canada/' }}
+      SMTP_SENDER: ${{ vars.SMTP_SENDER }}
+      STRIPE_LINK_FULL: ${{ vars.STRIPE_LINK_FULL }}
+      STRIPE_LINK_CREW: ${{ vars.STRIPE_LINK_CREW }}
+      STRIPE_LINK_YOUTH: ${{ vars.STRIPE_LINK_YOUTH }}
+      STRIPE_LINK_FAMILY: ${{ vars.STRIPE_LINK_FAMILY }}
+    steps:
+      - name: Check inputs
+        id: check
+        run: |
+          if [ -z "$REF" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SUPABASE_PROJECT_REF or SUPABASE_ACCESS_TOKEN is not set; skipping the Supabase deploy."
+            echo "### Supabase deploy skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Set the variable SUPABASE_PROJECT_REF and the secret SUPABASE_ACCESS_TOKEN to enable it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.run == 'true'
+
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.run == 'true'
+        with:
+          version: ^3.5
+
+      - name: Link project and push migrations
+        if: steps.check.outputs.run == 'true'
+        run: |
+          supabase link --project-ref "$REF"
+          supabase db push --remote -p "$SUPABASE_DB_PASSWORD" --yes
+
+      - name: Seed data
+        if: steps.check.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          run_sql() {
+            jq -Rs '{query: .}' < "$1" | curl --silent --show-error --fail-with-body \
+              -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @- > /dev/null
+          }
+          marker='-- BEGIN SCRAPED CONTENT'
+          awk -v m="$marker" '$0 == m {exit} {print}' supabase/seed.sql > "$RUNNER_TEMP/seed-1.sql"
+          awk -v m="$marker" '$0 == m {f=1} f {print}' supabase/seed.sql > "$RUNNER_TEMP/seed-2.sql"
+          run_sql "$RUNNER_TEMP/seed-1.sql"
+          run_sql "$RUNNER_TEMP/seed-2.sql"
+
+      - name: Push auth settings
+        if: steps.check.outputs.run == 'true'
+        run: |
+          if [ -n "$SMTP_PASS" ] && [ -n "$SMTP_SENDER" ]; then
+            cat >> supabase/config.toml <<'TOML'
+
+          [auth.email.smtp]
+          enabled = true
+          host = "smtp.resend.com"
+          port = 465
+          user = "resend"
+          pass = "env(SMTP_PASS)"
+          admin_email = "env(SMTP_SENDER)"
+          sender_name = "505 Canada"
+          TOML
+          else
+            echo "- Custom SMTP skipped (needs secret SMTP_PASS and variable SMTP_SENDER)" >> "$RUNNER_TEMP/skipped"
+          fi
+          supabase config push --yes
+
+      - name: Deploy Stripe webhook
+        if: steps.check.outputs.run == 'true' && env.STRIPE_SECRET_KEY != ''
+        run: |
+          if [ -z "$STRIPE_WEBHOOK_SECRET" ]; then
+            echo "::warning::STRIPE_WEBHOOK_SECRET is not set; the webhook cannot verify events until it is."
+          fi
+          umask 077
+          envfile="$(mktemp)"
+          trap 'rm -f "$envfile"' EXIT
+          printf 'STRIPE_SECRET_KEY=%s\n' "$STRIPE_SECRET_KEY" > "$envfile"
+          if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then
+            printf 'STRIPE_WEBHOOK_SECRET=%s\n' "$STRIPE_WEBHOOK_SECRET" >> "$envfile"
+          fi
+          supabase secrets set --env-file "$envfile"
+          supabase functions deploy stripe-webhook --no-verify-jwt
+
+      - name: Set Stripe payment links
+        if: steps.check.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          re='^https://(buy\.stripe\.com|checkout\.stripe\.com)/[A-Za-z0-9_/?=&.-]+$'
+          for code in full crew youth family; do
+            var="STRIPE_LINK_${code^^}"
+            url="${!var:-}"
+            [ -n "$url" ] || continue
+            if ! [[ "$url" =~ $re ]]; then
+              echo "::warning::$var is not a Stripe payment link URL; skipped."
+              continue
+            fi
+            query="update public.membership_tiers set stripe_payment_link = '${url//\'/\'\'}' where code = '$code'"
+            jq -n --arg q "$query" '{query: $q}' | curl --silent --show-error --fail-with-body \
+              -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @- > /dev/null
+            echo "Set payment link for tier $code."
+          done
+
+      - name: Summary
+        if: steps.check.outputs.run == 'true'
+        run: |
+          {
+            echo "### Supabase deployed"
+            echo
+            echo "- Google OAuth redirect URI: \`https://$REF.supabase.co/auth/v1/callback\`"
+            echo "- Stripe webhook URL: \`https://$REF.supabase.co/functions/v1/stripe-webhook\` (event: checkout.session.completed)"
+            echo "- Site URL: \`$SITE_URL\`"
+            echo
+            echo "Skipped optional pieces:"
+            [ -n "$STRIPE_SECRET_KEY" ] || echo "- Stripe webhook deploy (secret STRIPE_SECRET_KEY)"
+            [ -n "$STRIPE_LINK_FULL$STRIPE_LINK_CREW$STRIPE_LINK_YOUTH$STRIPE_LINK_FAMILY" ] || echo "- Stripe payment links (variables STRIPE_LINK_*)"
+            [ ! -f "$RUNNER_TEMP/skipped" ] || cat "$RUNNER_TEMP/skipped"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  pages:
+    needs: supabase
+    if: always() && needs.supabase.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SCHEDULE_EDIT_URL: ${{ vars.SCHEDULE_EDIT_URL }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://lukestricky.github.io/505-canada/' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ^3.5
+
+      - name: Look up the public API key
+        run: |
+          key=""
+          if [ -n "$SUPABASE_PROJECT_REF" ] && [ -n "$SUPABASE_ACCESS_TOKEN" ]; then
+            if keys="$(supabase projects api-keys --remote="$SUPABASE_PROJECT_REF" -o json)"; then
+              key="$(jq -r '
+                (if type == "array" then . else (.api_keys // .keys // []) end) as $k
+                | ($k | map(select(.name == "anon")) | .[0].api_key)
+                  // ($k | map(select((.api_key // "") | startswith("sb_publishable_"))) | .[0].api_key)
+                  // ""' <<< "$keys")"
+            fi
+          fi
+          if [ -z "$key" ]; then
+            echo "::warning::No anon or publishable API key found; the site will deploy unconfigured."
+          else
+            echo "::add-mask::$key"
+            echo "SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build site
+        run: |
+          node scripts/build-config.mjs
+          mkdir _site
+          cp -r index.html css js assets content _site/
+          host="${SITE_URL#*://}"
+          host="${host%%/*}"
+          case "$host" in
+            *.github.io) ;;
+            *) echo "$host" > _site/CNAME ;;
+          esac
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
