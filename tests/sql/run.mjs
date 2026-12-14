@@ -35,6 +35,12 @@ await db.exec(`
 await db.exec(readFileSync(join(root, "supabase/migrations/20261213000000_init.sql"), "utf8"));
 await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
 
+const seedSql = readFileSync(join(root, "supabase/seed.sql"), "utf8");
+const seedCounts = async () =>
+  JSON.stringify((await db.query(`select
+    (select count(*) from fleets)::int f, (select count(*) from membership_tiers)::int t,
+    (select count(*) from posts)::int p`)).rows[0]);
+
 let pass = 0, fail = 0;
 function report(name, ok, detail = "") {
   if (ok) pass++; else fail++;
@@ -185,6 +191,11 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
   const promote = await as("authenticated", C, `update profiles set is_admin=true where id=$1 returning is_admin`, [B]);
   check("admin can promote another user", promote.rows?.[0]?.is_admin === true, JSON.stringify(promote));
   await su(`update profiles set is_admin=false where id=$1`, [B]);
+  const demote = await as("authenticated", C, `update profiles set is_admin=false where id=$1 returning is_admin`, [B]);
+  check("admin can change another user's is_admin both ways", demote.rows?.[0]?.is_admin === false, JSON.stringify(demote));
+  await as("authenticated", A, `update profiles set is_admin=true where id=$1`, [B]);
+  const other = await su(`select is_admin from profiles where id=$1`, [B]);
+  check("non-admin cannot promote another user", other[0].is_admin === false, JSON.stringify(other));
 }
 
 // --- classifieds
@@ -237,6 +248,10 @@ await su(`insert into auth.users values ($1,'c@x.ca','{}')`, [C]);
 
 // --- seed
 {
+  const before = await seedCounts();
+  await db.exec(seedSql);
+  check("re-applying seed leaves row counts unchanged", before === (await seedCounts()), before + " vs " + (await seedCounts()));
+
   const f = await su(`select count(*)::int n from fleets`);
   const t = await su(`select count(*)::int n from membership_tiers`);
   check("seed loaded fleets and tiers", f[0].n === 5 && t[0].n === 4);

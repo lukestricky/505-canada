@@ -106,6 +106,16 @@ console.log(`sweep: ${ROLES.length} roles x ${ROUTES.length} routes done`);
   ok(await page.$('a[href^="mailto:"]') && await page.$('a[href^="tel:"]'), 'listing contact links');
   await go(page, 'admin', 'schedule');
   ok(await page.$('#past'), 'show past button');
+  // admin toggle
+  await go(page, 'admin', 'admin');
+  ok((await page.$$('[data-admin][data-to="on"]:not([disabled])')).length >= 1, 'admin sees Make admin buttons');
+  ok(await page.$('[data-admin][disabled]'), 'own admin button disabled');
+  await page.click('[data-admin][data-to="on"]:not([disabled])');
+  await page.waitForSelector('.dlg');
+  await page.click('.dlg [data-ok]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-to="off"]').length >= 2);
+  await go(page, 'member', 'admin');
+  ok(!(await page.$('[data-admin]')) && (await page.$eval('#main', e => e.textContent)).includes('for association admins'), 'member does not reach admin toggle');
   // anon cannot see admin controls
   ok(!(await page.$('.admin a[href*="google"]')), 'no edit button while SCHEDULE_EDIT_URL is empty');
   await go(page, 'anon', 'schedule');

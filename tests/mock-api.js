@@ -162,5 +162,6 @@ export async function myMemberships() { await delay(); return memberships.filter
 export async function isMember(id) { return active(id); }
 
 /* admin */
-export async function listAllMembers() { await delay(); return profiles.map(p => { const m = memberships.filter(x => x.user_id === p.id).sort((a, b) => b.paid_until.localeCompare(a.paid_until))[0]; return { id: p.id, full_name: p.full_name, fleet: fleetOf(p)?.name || '', tier: m?.tier || '', season: m?.season || null, paid_until: m?.paid_until || null, active: !!m && m.paid_until >= day(0) }; }); }
+export async function listAllMembers() { await delay(); return profiles.map(p => { const m = memberships.filter(x => x.user_id === p.id).sort((a, b) => b.paid_until.localeCompare(a.paid_until))[0]; return { id: p.id, full_name: p.full_name, is_admin: !!p.is_admin, fleet: fleetOf(p)?.name || '', tier: m?.tier || '', season: m?.season || null, paid_until: m?.paid_until || null, active: !!m && m.paid_until >= day(0) }; }); }
+export async function setAdmin(userId, isAdmin) { await delay(); if (!prof(needUser()).is_admin) throw new Error('Not allowed'); prof(userId).is_admin = isAdmin; }
 export async function recordManualPayment({ userId, tier, season, amountCents }) { memberships.push({ id: nid++, user_id: userId, tier, season, paid_until: `${season}-12-31`, amount_cents: amountCents, source: 'manual' }); }

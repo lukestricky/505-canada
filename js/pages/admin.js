@@ -17,8 +17,17 @@ export default async function admin(root, ctx) {
         <div class="field"><label for="m-season">Season</label><input id="m-season" name="season" type="number" min="2000" max="2100" value="${api.SEASON}" required></div>
       </div><button class="btn dark" type="submit">Record payment</button><div class="err-msg" id="m-err" role="alert"></div></form>
     <div class="card"><div class="pad" style="padding-bottom:0"><h3>Members (${members.length})</h3></div>
-      ${members.length ? html`<div class="scroll"><table class="tbl compact"><thead><tr><th>Name</th><th>Fleet</th><th>Status</th><th>Paid until</th></tr></thead><tbody>${members.map(m => html`<tr><td>${m.full_name || '—'}</td><td>${m.fleet || '—'}</td><td>${m.active ? html`<span class="badge b-ok">Paid-up</span>` : html`<span class="badge b-off">Free account</span>`}</td><td>${m.paid_until ? fmtDate(m.paid_until) : '—'}</td></tr>`)}</tbody></table></div>` : empty('No accounts yet.')}</div>
+      ${members.length ? html`<div class="scroll"><table class="tbl compact"><thead><tr><th>Name</th><th>Fleet</th><th>Status</th><th>Paid until</th><th>Admin</th></tr></thead><tbody>${members.map(m => html`<tr><td>${m.full_name || '—'}</td><td>${m.fleet || '—'}</td><td>${m.active ? html`<span class="badge b-ok">Paid-up</span>` : html`<span class="badge b-off">Free account</span>`}</td><td>${m.paid_until ? fmtDate(m.paid_until) : '—'}</td><td>${m.is_admin ? html`<span class="badge b-ok">Admin</span> ` : ''}<button class="btn sm" type="button" data-admin="${m.id}" data-to="${m.is_admin ? 'off' : 'on'}"${m.id === ctx.state.user?.id ? ' disabled title="You cannot remove your own admin access"' : ''}>${m.is_admin ? 'Remove admin' : 'Make admin'}</button></td></tr>`)}</tbody></table></div>` : empty('No accounts yet.')}</div>
   </div>`);
+  $('.wrap.block', root).addEventListener('click', async e => {
+    const b = e.target.closest('[data-admin]');
+    if (!b || b.disabled) return;
+    const m = members.find(x => x.id === b.dataset.admin), grant = b.dataset.to === 'on', who = m?.full_name || 'this person';
+    const msg = grant ? `Give ${who} admin access? Admins can edit all content and record payments.` : `Remove admin access from ${who}?`;
+    if (!(await ctx.confirm(grant ? 'Make admin' : 'Remove admin', msg, grant ? 'Make admin' : 'Remove', !grant))) return;
+    try { await busy(b, () => api.setAdmin(m.id, grant)); ctx.toast(grant ? 'Admin access granted' : 'Admin access removed'); await admin(root, ctx); }
+    catch (x) { ctx.toast(x.message, 'err'); }
+  });
   $('#pay', root).addEventListener('submit', async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target)), err = $('#m-err', root);

@@ -183,6 +183,10 @@ export async function fleetBoats(fleetId) {
 export async function fleetMembers(fleetId) { return ok(await sb.rpc('fleet_members', { fleet_id: fleetId })); }
 
 /* ---------- membership ---------- */
+export async function setAdmin(userId, isAdmin) {
+  const rows = ok(await sb.from('profiles').update({ is_admin: isAdmin }).eq('id', userId).select('id,is_admin'));
+  if (rows?.[0]?.is_admin !== isAdmin) throw new Error('Could not change admin access.');
+}
 export async function listTiers() { return ok(await sb.from('membership_tiers').select('*').order('sort')); }
 export async function myMemberships() { return ok(await sb.from('memberships').select('*').eq('user_id', await uid()).order('season', { ascending: false })); }
 export async function isMember(userId) {
@@ -195,7 +199,7 @@ export async function listAllMembers() {
   const rows = ok(await sb.from('profiles').select('id,full_name,is_admin,fleet:fleets!home_fleet_id(name),memberships(tier,season,paid_until)').order('full_name'));
   return rows.map(r => {
     const latest = [...(r.memberships || [])].sort((a, b) => (b.paid_until || '').localeCompare(a.paid_until || ''))[0];
-    return { id: r.id, full_name: r.full_name, fleet: r.fleet?.name || '', tier: latest?.tier || '', season: latest?.season || null, paid_until: latest?.paid_until || null, active: !!latest && latest.paid_until >= todayStr() };
+    return { id: r.id, full_name: r.full_name, is_admin: !!r.is_admin, fleet: r.fleet?.name || '', tier: latest?.tier || '', season: latest?.season || null, paid_until: latest?.paid_until || null, active: !!latest && latest.paid_until >= todayStr() };
   });
 }
 export async function recordManualPayment({ userId, tier, season, amountCents }) {
